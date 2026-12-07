@@ -108,7 +108,7 @@ func main() {
   // 查询
   var product Product
   db.First(&product, 1) // 查找对应主键的产品
-  db.First(&product, "code = ?", "D42") // 查找 code 为 D42 的所有产品
+  db.First(&product, "code = ?", "D42") // 查找 code 为 D42 的产品
 
   // 更新 - 将产品价格更新为 200
   db.Model(&product).Update("Price", 200)
