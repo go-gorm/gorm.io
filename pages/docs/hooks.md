@@ -121,6 +121,29 @@ func (u *User) AfterDelete(tx *gorm.DB) (err error) {
 }
 ```
 
+{% note warn %}
+**NOTE** GORM does not query the database before calling `BeforeDelete` or `AfterDelete`. The hook receives the model struct as passed to `Delete` (for soft deletes, GORM also sets `DeletedAt` on the struct; `Unscoped()` hard deletes leave it unset).
+- Passing a single struct with inline primary keys (`db.Delete(&User{}, 1)`) or a `Where` clause (`db.Where(...).Delete(&User{})`) invokes the hook **once** with only the fields already present on that struct (`u.ID` stays `0` if not set).
+- Passing a slice of structs (`db.Delete(&users)`) invokes the hook **once per element** in the slice.
+- If your hook relies on `ID` or other fields (such as `u.Confirmed` above), load or populate the struct before calling `db.Delete(&user)`.
+{% endnote %}
+
+```go
+// Hook receives ID and other fields loaded on user (plus DeletedAt on soft delete)
+db.First(&user, 1)
+db.Delete(&user)
+
+// Hook is called once; u.ID is 0 because ID was passed inline, not on the struct
+db.Delete(&User{}, 1)
+
+// Hook is called once; u receives zero values (plus DeletedAt on soft delete)
+db.Where("name = ?", "jinzhu").Delete(&User{})
+
+// Hook is called once per element in users
+db.Delete(&users)
+
+```
+
 ### Querying an object
 
 Available hooks for querying
