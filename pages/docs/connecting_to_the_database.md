@@ -3,7 +3,7 @@ title: Connecting to a Database
 layout: page
 ---
 
-GORM officially supports the databases MySQL, PostgreSQL, GaussDB, SQLite, SQL Server TiDB, and Oracle Database
+GORM officially supports the databases MySQL, PostgreSQL, GaussDB, KingbaseES, SQLite, SQL Server, TiDB, and Oracle Database.
 
 ## MySQL
 
@@ -179,6 +179,70 @@ import (
 
 sqlDB, err := sql.Open("gaussdbgo", "mydb_dsn")
 gormDB, err := gorm.Open(gaussdb.New(gaussdb.Config{
+  Conn: sqlDB,
+}), &gorm.Config{})
+```
+
+## KingbaseES
+
+The [KingbaseES dialect](https://github.com/go-gorm/kingbase) uses `gokb` as its `database/sql` driver. It automatically detects whether the server is running in MySQL or Oracle compatibility mode.
+
+```go
+import (
+  "gorm.io/driver/kingbase"
+  "gorm.io/gorm"
+)
+
+dsn := "host=localhost user=gorm password=gorm dbname=gorm port=54321 sslmode=disable TimeZone=Asia/Shanghai"
+db, err := gorm.Open(kingbase.Open(dsn), &gorm.Config{})
+```
+
+Download the Go driver (`gokb`) for your KingbaseES version from the [Kingbase Download Center](https://www.kingbase.com.cn/download.html#drive). Extract the archive and locate the folder whose `go.mod` declares `module kingbase.com/gokb`, typically `golang/kingbase.com/gokb`.
+
+After adding the imports above, run these commands in your application's module root. Replace `/path/to/gokb` with the absolute path to the extracted driver folder.
+
+```sh
+go mod edit -replace=kingbase.com/gokb=/path/to/gokb
+go mod tidy
+```
+
+### Customize Driver
+
+GORM allows to customize the KingbaseES driver with the `DriverName` option, for example:
+
+```go
+import (
+  _ "kingbase.com/gokb"
+  "gorm.io/driver/kingbase"
+  "gorm.io/gorm"
+)
+
+db, err := gorm.Open(kingbase.New(kingbase.Config{
+  DriverName: "kingbase",
+  DSN: "host=localhost user=gorm password=gorm dbname=gorm port=54321 sslmode=disable TimeZone=Asia/Shanghai",
+}), &gorm.Config{})
+```
+
+### Existing database connection
+
+Pass an existing `*sql.DB` to `Conn` to reuse its connection pool. When `Conn` is set, GORM uses that pool directly and ignores `DriverName`.
+
+```go
+import (
+  "database/sql"
+
+  "gorm.io/driver/kingbase"
+  "gorm.io/gorm"
+)
+
+dsn := "host=localhost user=gorm password=gorm dbname=gorm port=54321 sslmode=disable TimeZone=Asia/Shanghai"
+sqlDB, err := sql.Open("kingbase", dsn)
+if err != nil {
+  panic(err)
+}
+defer sqlDB.Close()
+
+gormDB, err := gorm.Open(kingbase.New(kingbase.Config{
   Conn: sqlDB,
 }), &gorm.Config{})
 ```
